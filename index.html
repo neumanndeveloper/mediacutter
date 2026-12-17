@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>Media Cutter PRO — V1</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--panel2:#18263a;--line:#2a3a50;--text:#eef4ff;--muted:#9aabc2;--accent:#36a3ff;--accent2:#1677d2;--green:#31c48d;--danger:#ff7373}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 15% 0%,#172943 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh}
+header{padding:22px 18px;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(9,16,29,.72)}
+.top{max-width:1000px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#37b4ff,#2464d8);display:grid;place-items:center;font-size:22px;box-shadow:0 8px 25px #1677d244}
+h1{font-size:19px;margin:0;letter-spacing:.2px}.sub{font-size:12px;color:var(--muted)}
+.version{font-size:12px;color:#9dcfff;background:#17385a;border:1px solid #285783;padding:5px 10px;border-radius:30px}
+main{max-width:1000px;margin:28px auto;padding:0 16px 42px}
+.intro{margin-bottom:20px}.intro h2{font-size:25px;margin:0 0 5px}.intro p{margin:0;color:var(--muted)}
+.panel{background:linear-gradient(180deg,rgba(22,35,54,.97),rgba(17,28,44,.97));border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 15px 40px #0002;margin-bottom:16px}
+.upload{border:1.5px dashed #3b5877;background:#101d2e;border-radius:15px;padding:25px 16px;text-align:center;cursor:pointer;transition:.2s}
+.upload:hover{border-color:var(--accent);background:#13253b}.upload .symbol{font-size:30px}.upload strong{display:block;font-size:16px;margin:5px 0}.upload span{font-size:13px;color:var(--muted)}
+input[type=file]{display:none}
+.file-info{display:none;align-items:center;gap:12px;margin-top:15px;padding:12px;background:var(--panel2);border-radius:12px;min-width:0}
+.file-icon{width:42px;height:42px;flex:none;border-radius:11px;background:#203c5c;display:grid;place-items:center;font-size:20px}
+.file-text{min-width:0;flex:1}.file-name{font-weight:650;overflow-wrap:anywhere}.file-meta{font-size:12px;color:var(--muted)}
+button{font:inherit;border:0;cursor:pointer;border-radius:11px;padding:11px 16px;font-weight:650;transition:.18s}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:linear-gradient(135deg,#2da8ff,#176bd0);color:white;box-shadow:0 6px 18px #1677d233}.primary:not(:disabled):hover{filter:brightness(1.12);transform:translateY(-1px)}
+.secondary{background:#24364d;color:#dceaff;border:1px solid #38506c}.secondary:not(:disabled):hover{background:#2d4562}
+.danger{background:#442b37;color:#ffb7bd;border:1px solid #70414c;padding:8px 11px}
+.preview-wrap{display:none}.section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 13px}.section-title h3{margin:0;font-size:16px}.hint{color:var(--muted);font-size:12px}
+.preview{width:100%;max-height:440px;background:#05080d;border-radius:13px;display:block;object-fit:contain}
+audio{width:100%;margin:10px 0 3px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.field label{display:block;color:#c5d4e8;font-size:13px;font-weight:650;margin-bottom:7px}
+.input-row{display:flex;align-items:center;gap:8px;background:#0d1828;border:1px solid #344860;border-radius:10px;padding:0 11px}
+.input-row input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:white;padding:11px 0;font:inherit;font-variant-numeric:tabular-nums}
+.input-row span{color:var(--muted);font-size:12px}
+.range-row{display:flex;gap:10px;align-items:center;margin-top:9px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.duration-line{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:5px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.progress-area{display:none;margin-top:18px}.progress-head{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:8px}.progress-track{height:9px;background:#0a1422;border-radius:20px;overflow:hidden;border:1px solid #293c54}.progress-bar{height:100%;width:0;background:linear-gradient(90deg,#2b9fff,#31c48d);transition:width .15s}
+.status{margin-top:10px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.result{display:none;margin-top:16px;padding:14px;border:1px solid #246c59;background:#102d2a;border-radius:13px}
+.result strong{color:#8be5bf}.result p{margin:4px 0 12px;color:#c4e9db;font-size:13px;overflow-wrap:anywhere}
+.note{font-size:12px;color:var(--muted);margin:13px 2px 0}
+footer{text-align:center;color:#70839d;font-size:12px;padding:8px 16px 28px}
+@media(max-width:600px){header{padding:16px}.top{align-items:flex-start}.intro h2{font-size:22px}.panel{padding:15px;border-radius:15px}.controls{grid-template-columns:1fr;gap:12px}.actions button{flex:1}.file-info{align-items:flex-start}.version{margin-top:4px}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <div class="brand"><div class="logo">✂</div><div><h1>Media Cutter PRO</h1><div class="sub">Corte simples de áudio e vídeo</div></div></div>
+  <div class="version">VERSÃO 1.0</div>
+</div></header>
+<main>
+  <div class="intro"><h2>Seu arquivo. Seu corte.</h2><p>Selecione um arquivo, marque o trecho desejado e exporte.</p></div>
+  <section class="panel">
+    <label class="upload" for="fileInput" id="dropZone">
+      <div class="symbol">＋</div><strong>Escolher áudio ou vídeo</strong>
+      <span>Toque aqui ou arraste um arquivo para esta área</span>
+      <span style="display:block;margin-top:5px">Processamento diretamente neste dispositivo</span>
+    </label>
+    <input id="fileInput" type="file" accept="audio/*,video/*,.mp4,.m4v,.mov,.mkv,.webm,.avi,.mp3,.wav,.m4a,.aac,.ogg,.flac,.wma,.ts">
+    <div class="file-info" id="fileInfo">
+      <div class="file-icon" id="fileIcon">♫</div>
+      <div class="file-text"><div class="file-name" id="fileName"></div><div class="file-meta" id="fileMeta"></div></div>
+      <button class="danger" id="removeBtn" type="button">Remover</button>
+    </div>
+  </section>
+
+  <section class="panel preview-wrap" id="editor">
+    <div class="section-title"><h3>Pré-visualização</h3><span class="hint" id="mediaKind"></span></div>
+    <video id="videoPreview" class="preview" controls playsinline style="display:none"></video>
+    <audio id="audioPreview" controls style="display:none"></audio>
+    <div class="controls">
+      <div class="field">
+        <label for="startTime">Início do corte</label>
+        <div class="input-row"><input id="startTime" type="number" min="0" step="0.01" value="0"><span>segundos</span></div>
+        <div class="range-row"><input id="startRange" type="range" min="0" max="1" step="0.01" value="0"></div>
+      </div>
+      <div class="field">
+        <label for="endTime">Fim do corte</label>
+        <div class="input-row"><input id="endTime" type="number" min="0" step="0.01" value="0"><span>segundos</span></div>
+        <div class="range-row"><input id="endRange" type="range" min="0" max="1" step="0.01" value="0"></div>
+      </div>
+    </div>
+    <div class="duration-line"><span>Posição inicial: <b id="startLabel">00:00</b></span><span>Duração total: <b id="durationLabel">00:00</b></span></div>
+    <div class="actions">
+      <button class="secondary" id="previewBtn" type="button">▶ Reproduzir trecho</button>
+      <button class="primary" id="cutBtn" type="button" disabled>✂ Cortar e exportar</button>
+    </div>
+    <div class="progress-area" id="progressArea">
+      <div class="progress-head"><strong id="progressTitle">Preparando processamento…</strong><span id="progressPercent">0%</span></div>
+      <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="status" id="statusText">Aguarde.</div>
+    </div>
+    <div class="result" id="resultBox">
+      <strong>✓ Arquivo preparado!</strong>
+      <p id="resultName"></p>
+      <button class="primary" id="downloadBtn" type="button">⬇ Baixar arquivo cortado</button>
+    </div>
+    <p class="note">Dica: informe os tempos em segundos. Exemplo: 1 minuto e 30 segundos = 90. Para manter o formato original, o corte é feito sem recodificação; em alguns vídeos, o início pode ser ajustado ao quadro-chave mais próximo.</p>
+  </section>
+</main>
+<footer>Media Cutter PRO · V1 · Seus arquivos são processados localmente no navegador.</footer>
+
+<script type="module">
+import { FFmpeg } from "https://esm.sh/@ffmpeg/ffmpeg@0.12.15";
+import { toBlobURL } from "https://esm.sh/@ffmpeg/util@0.12.2";
+
+const $ = id => document.getElementById(id);
+const fileInput=$("fileInput"), dropZone=$("dropZone"), editor=$("editor");
+const video=$("videoPreview"), audio=$("audioPreview");
+let selectedFile=null, mediaDuration=0, mediaUrl=null, ffmpeg=null, ffmpegReady=false, outputUrl=null, outputName="";
+
+function formatTime(seconds){
+  if(!Number.isFinite(seconds)||seconds<0) seconds=0;
+  const h=Math.floor(seconds/3600),m=Math.floor((seconds%3600)/60),s=Math.floor(seconds%60);
+  return h>0 ? `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}` : `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+}
+function currentMedia(){return video.style.display!=="none"?video:audio}
+function setStatus(message){$("statusText").textContent=message}
+function clearOutput(){
+  if(outputUrl){URL.revokeObjectURL(outputUrl);outputUrl=null}
+  $("resultBox").style.display="none";
+}
+function setTime(which,value){
+  const n=Math.max(0,Math.min(mediaDuration,Number(value)||0));
+  $(which+"Time").value=n.toFixed(2);
+  $(which+"Range").value=n;
+  if(which==="start") $("startLabel").textContent=formatTime(n);
+}
+function loadFile(file){
+  if(!file)return;
+  if(!file.type.startsWith("audio/")&&!file.type.startsWith("video/")&&!/\.(mp4|m4v|mov|mkv|webm|avi|mp3|wav|m4a|aac|ogg|flac|wma|ts)$/i.test(file.name)){
+    alert("Selecione um arquivo de áudio ou vídeo compatível.");return;
+  }
+  if(mediaUrl)URL.revokeObjectURL(mediaUrl);
+  clearOutput();selectedFile=file;mediaUrl=URL.createObjectURL(file);
+  const isVideo=file.type.startsWith("video/")||/\.(mp4|m4v|mov|mkv|webm|avi|ts)$/i.test(file.name);
+  video.pause();audio.pause();
+  video.style.display=isVideo?"block":"none";audio.style.display=isVideo?"none":"block";
+  const el=isVideo?video:audio;el.src=mediaUrl;el.load();
+  $("fileInfo").style.display="flex";$("fileName").textContent=file.name;
+  $("fileMeta").textContent=`${(file.size/1024/1024).toFixed(2)} MB · ${isVideo?"Vídeo":"Áudio"}`;
+  $("fileIcon").textContent=isVideo?"▶":"♫";$("mediaKind").textContent=isVideo?"VÍDEO":"ÁUDIO";
+  editor.style.display="block";$("cutBtn").disabled=true;
+  el.onloadedmetadata=()=>{
+    mediaDuration=Number.isFinite(el.duration)?el.duration:0;
+    if(!mediaDuration){$("durationLabel").textContent="Indisponível";return}
+    $("durationLabel").textContent=formatTime(mediaDuration);
+    ["start","end"].forEach(k=>{$(k+"Range").max=mediaDuration});
+    setTime("start",0);setTime("end",mediaDuration);$("cutBtn").disabled=false;
+  };
+  el.onerror=()=>setStatus("O navegador não conseguiu pré-visualizar este formato. O FFmpeg ainda poderá tentar processá-lo.");
+  $("progressArea").style.display="none";
+}
+fileInput.addEventListener("change",e=>loadFile(e.target.files[0]));
+$("removeBtn").addEventListener("click",()=>{
+  video.pause();audio.pause();video.removeAttribute("src");audio.removeAttribute("src");
+  if(mediaUrl)URL.revokeObjectURL(mediaUrl);mediaUrl=null;selectedFile=null;mediaDuration=0;
+  editor.style.display="none";$("fileInfo").style.display="none";fileInput.value="";clearOutput();
+});
+["start","end"].forEach(k=>{
+  $(k+"Time").addEventListener("input",e=>{setTime(k,e.target.value);clearOutput()});
+  $(k+"Range").addEventListener("input",e=>{setTime(k,e.target.value);clearOutput()});
+});
+$("previewBtn").addEventListener("click",async()=>{
+  if(!selectedFile)return;
+  const el=currentMedia(),start=Number($("startTime").value),end=Number($("endTime").value);
+  if(!(end>start)){alert("O tempo final precisa ser maior que o inicial.");return}
+  el.currentTime=start;try{await el.play()}catch(e){setStatus("Não foi possível iniciar a reprodução neste navegador.");return}
+  const stop=()=>{if(el.currentTime>=end){el.pause();el.removeEventListener("timeupdate",stop)}};
+  el.addEventListener("timeupdate",stop);
+});
+async function initFFmpeg(){
+  if(ffmpegReady)return;
+  if(!ffmpeg){
+    ffmpeg=new FFmpeg();
+    ffmpeg.on("progress",({progress})=>{
+      const p=Math.max(0,Math.min(100,Math.round((progress||0)*100)));
+      $("progressBar").style.width=p+"%";$("progressPercent").textContent=p+"%";
+    });
+    ffmpeg.on("log",({message})=>{if(message) setStatus(message.slice(-240))});
+  }
+  $("progressTitle").textContent="Carregando mecanismo de corte…";
+  setStatus("Na primeira utilização, o mecanismo de processamento será baixado. É necessária conexão com a internet.");
+  const base="https://unpkg.com/@ffmpeg/core@0.12.10/dist/umd";
+  const coreURL=await toBlobURL(base+"/ffmpeg-core.js","text/javascript");
+  const wasmURL=await toBlobURL(base+"/ffmpeg-core.wasm","application/wasm");
+  await ffmpeg.load({coreURL,wasmURL});
+  ffmpegReady=true;
+}
+function safeName(name){return name.replace(/[^\w.\-() ]+/g,"_").replace(/\s+/g,"_")}
+$("cutBtn").addEventListener("click",async()=>{
+  if(!selectedFile)return;
+  const start=Number($("startTime").value),end=Number($("endTime").value);
+  if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end>mediaDuration+0.05||end<=start){
+    alert("Confira os tempos: o início deve ser menor que o fim e ambos precisam estar dentro da duração do arquivo.");return;
+  }
+  const ext=(selectedFile.name.match(/\.([^.]+)$/)||[])[1];
+  if(!ext){alert("Não foi possível identificar a extensão original do arquivo.");return}
+  const inputName="entrada."+ext.toLowerCase(),baseName=selectedFile.name.replace(/\.[^.]+$/,"");
+  outputName="corte_"+safeName(baseName)+"."+ext.toLowerCase();
+  const outputPath="resultado."+ext.toLowerCase();
+  $("cutBtn").disabled=true;$("previewBtn").disabled=true;$("progressArea").style.display="block";
+  $("progressBar").style.width="0%";$("progressPercent").textContent="0%";$("progressTitle").textContent="Processando arquivo…";
+  clearOutput();
+  try{
+    await initFFmpeg();
+    setStatus("Preparando arquivo para o corte…");
+    await ffmpeg.writeFile(inputName,new Uint8Array(await selectedFile.arrayBuffer()));
+    const duration=(end-start).toFixed(3);
+    // Stream copy preserves the original codecs and container extension.
+    const code=await ffmpeg.exec(["-ss",start.toFixed(3),"-i",inputName,"-t",duration,"-map","0","-c","copy","-avoid_negative_ts","make_zero",outputPath]);
+    if(code!==0)throw new Error("O FFmpeg não conseguiu concluir o corte. O formato ou os fluxos do arquivo podem não ser compatíveis com cópia direta.");
+    const data=await ffmpeg.readFile(outputPath);
+    if(!data||!data.length)throw new Error("O arquivo de saída ficou vazio.");
+    const mime=selectedFile.type||"application/octet-stream";
+    outputUrl=URL.createObjectURL(new Blob([data],{type:mime}));
+    $("resultName").textContent=`${outputName} · ${(data.length/1024/1024).toFixed(2)} MB`;
+    $("resultBox").style.display="block";$("progressBar").style.width="100%";$("progressPercent").textContent="100%";
+    $("progressTitle").textContent="Corte concluído";setStatus("Seu arquivo está pronto para baixar.");
+    try{await ffmpeg.deleteFile(inputName);await ffmpeg.deleteFile(outputPath)}catch(e){}
+  }catch(err){
+    console.error(err);$("progressTitle").textContent="Não foi possível concluir";
+    setStatus(err.message||"Ocorreu um erro durante o processamento.");
+    alert("Falha ao cortar o arquivo.\n\n"+(err.message||"Verifique o formato e tente novamente."));
+  }finally{
+    $("cutBtn").disabled=false;$("previewBtn").disabled=false;
+  }
+});
+$("downloadBtn").addEventListener("click",()=>{
+  if(!outputUrl)return;
+  const a=document.createElement("a");a.href=outputUrl;a.download=outputName;
+  document.body.appendChild(a);a.click();a.remove();
+});
+["dragenter","dragover"].forEach(evt=>dropZone.addEventListener(evt,e=>{e.preventDefault();dropZone.style.borderColor="#36a3ff"}));
+["dragleave","drop"].forEach(evt=>dropZone.addEventListener(evt,e=>{e.preventDefault();dropZone.style.borderColor="#3b5877"}));
+dropZone.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)loadFile(f)});
+window.addEventListener("beforeunload",()=>{if(mediaUrl)URL.revokeObjectURL(mediaUrl);if(outputUrl)URL.revokeObjectURL(outputUrl)});
+</script>
+</body>
+</html>
