@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#101827">
-<title>Media Cutter PRO — V1</title>
+<title>Media Cutter PRO</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--panel2:#18263a;--line:#2a3a50;--text:#eef4ff;--muted:#9aabc2;--accent:#36a3ff;--accent2:#1677d2;--green:#31c48d;--danger:#ff7373}
 *{box-sizing:border-box}
@@ -52,7 +52,7 @@ footer{text-align:center;color:#70839d;font-size:12px;padding:8px 16px 28px}
 <body>
 <header><div class="top">
   <div class="brand"><div class="logo">✂</div><div><h1>Media Cutter PRO</h1><div class="sub">Corte simples de áudio e vídeo</div></div></div>
-  <div class="version">VERSÃO 1.0</div>
+  <div class="version">VERSÃO 1.2</div>
 </div></header>
 <main>
   <div class="intro"><h2>Seu arquivo. Seu corte.</h2><p>Selecione um arquivo, marque o trecho desejado e exporte.</p></div>
@@ -104,141 +104,63 @@ footer{text-align:center;color:#70839d;font-size:12px;padding:8px 16px 28px}
     <p class="note">Dica: informe os tempos em segundos. Exemplo: 1 minuto e 30 segundos = 90. Para manter o formato original, o corte é feito sem recodificação; em alguns vídeos, o início pode ser ajustado ao quadro-chave mais próximo.</p>
   </section>
 </main>
-<footer>Media Cutter PRO · V1 · Seus arquivos são processados localmente no navegador.</footer>
+<footer>Media Cutter PRO · V1.2 · Seus arquivos são processados localmente no navegador.</footer>
 
-<script type="module">
-import { FFmpeg } from "https://esm.sh/@ffmpeg/ffmpeg@0.12.15";
-import { toBlobURL } from "https://esm.sh/@ffmpeg/util@0.12.2";
-
-const $ = id => document.getElementById(id);
-const fileInput=$("fileInput"), dropZone=$("dropZone"), editor=$("editor");
-const video=$("videoPreview"), audio=$("audioPreview");
-let selectedFile=null, mediaDuration=0, mediaUrl=null, ffmpeg=null, ffmpegReady=false, outputUrl=null, outputName="";
-
-function formatTime(seconds){
-  if(!Number.isFinite(seconds)||seconds<0) seconds=0;
-  const h=Math.floor(seconds/3600),m=Math.floor((seconds%3600)/60),s=Math.floor(seconds%60);
-  return h>0 ? `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}` : `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
-}
+<script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),fileInput=$("fileInput"),dropZone=$("dropZone"),editor=$("editor"),video=$("videoPreview"),audio=$("audioPreview");
+let selectedFile=null,mediaDuration=0,mediaUrl=null,ffmpeg=null,ffmpegReady=false,outputUrl=null,outputName="";
+function formatTime(v){v=Math.max(0,Number(v)||0);const h=Math.floor(v/3600),m=Math.floor(v%3600/60),s=Math.floor(v%60);return h?`${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`:`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`}
 function currentMedia(){return video.style.display!=="none"?video:audio}
-function setStatus(message){$("statusText").textContent=message}
-function clearOutput(){
-  if(outputUrl){URL.revokeObjectURL(outputUrl);outputUrl=null}
-  $("resultBox").style.display="none";
-}
-function setTime(which,value){
-  const n=Math.max(0,Math.min(mediaDuration,Number(value)||0));
-  $(which+"Time").value=n.toFixed(2);
-  $(which+"Range").value=n;
-  if(which==="start") $("startLabel").textContent=formatTime(n);
-}
+function setStatus(v){$("statusText").textContent=v}
+function clearOutput(){if(outputUrl){URL.revokeObjectURL(outputUrl);outputUrl=null}$("resultBox").style.display="none"}
+function setTime(k,v){const n=Math.max(0,Math.min(mediaDuration,Number(v)||0));$(k+"Time").value=n.toFixed(2);$(k+"Range").value=n;if(k==="start")$("startLabel").textContent=formatTime(n)}
 function loadFile(file){
-  if(!file)return;
-  if(!file.type.startsWith("audio/")&&!file.type.startsWith("video/")&&!/\.(mp4|m4v|mov|mkv|webm|avi|mp3|wav|m4a|aac|ogg|flac|wma|ts)$/i.test(file.name)){
-    alert("Selecione um arquivo de áudio ou vídeo compatível.");return;
-  }
-  if(mediaUrl)URL.revokeObjectURL(mediaUrl);
-  clearOutput();selectedFile=file;mediaUrl=URL.createObjectURL(file);
-  const isVideo=file.type.startsWith("video/")||/\.(mp4|m4v|mov|mkv|webm|avi|ts)$/i.test(file.name);
-  video.pause();audio.pause();
-  video.style.display=isVideo?"block":"none";audio.style.display=isVideo?"none":"block";
-  const el=isVideo?video:audio;el.src=mediaUrl;el.load();
-  $("fileInfo").style.display="flex";$("fileName").textContent=file.name;
-  $("fileMeta").textContent=`${(file.size/1024/1024).toFixed(2)} MB · ${isVideo?"Vídeo":"Áudio"}`;
-  $("fileIcon").textContent=isVideo?"▶":"♫";$("mediaKind").textContent=isVideo?"VÍDEO":"ÁUDIO";
-  editor.style.display="block";$("cutBtn").disabled=true;
-  el.onloadedmetadata=()=>{
-    mediaDuration=Number.isFinite(el.duration)?el.duration:0;
-    if(!mediaDuration){$("durationLabel").textContent="Indisponível";return}
-    $("durationLabel").textContent=formatTime(mediaDuration);
-    ["start","end"].forEach(k=>{$(k+"Range").max=mediaDuration});
-    setTime("start",0);setTime("end",mediaDuration);$("cutBtn").disabled=false;
-  };
-  el.onerror=()=>setStatus("O navegador não conseguiu pré-visualizar este formato. O FFmpeg ainda poderá tentar processá-lo.");
-  $("progressArea").style.display="none";
+ if(!file)return;
+ if(!file.type.startsWith("audio/")&&!file.type.startsWith("video/")&&!/\.(mp4|m4v|mov|mkv|webm|avi|mp3|wav|m4a|aac|ogg|flac|wma|ts)$/i.test(file.name)){alert("Selecione um arquivo de áudio ou vídeo.");return}
+ if(mediaUrl)URL.revokeObjectURL(mediaUrl);clearOutput();selectedFile=file;mediaUrl=URL.createObjectURL(file);
+ const isVideo=file.type.startsWith("video/")||/\.(mp4|m4v|mov|mkv|webm|avi|ts)$/i.test(file.name);
+ video.pause();audio.pause();video.style.display=isVideo?"block":"none";audio.style.display=isVideo?"none":"block";
+ const el=isVideo?video:audio;el.src=mediaUrl;el.load();$("fileInfo").style.display="flex";$("fileName").textContent=file.name;
+ $("fileMeta").textContent=`${(file.size/1048576).toFixed(2)} MB · ${isVideo?"Vídeo":"Áudio"}`;$("fileIcon").textContent=isVideo?"▶":"♫";$("mediaKind").textContent=isVideo?"VÍDEO":"ÁUDIO";
+ editor.style.display="block";$("cutBtn").disabled=true;
+ el.onloadedmetadata=()=>{mediaDuration=Number.isFinite(el.duration)?el.duration:0;if(!mediaDuration){$("durationLabel").textContent="Indisponível";return}
+ $("durationLabel").textContent=formatTime(mediaDuration);["start","end"].forEach(k=>{$(k+"Range").max=mediaDuration});setTime("start",0);setTime("end",mediaDuration);$("cutBtn").disabled=false};
+ el.onerror=()=>setStatus("O navegador não conseguiu pré-visualizar este formato. O FFmpeg ainda poderá tentar processá-lo.");
 }
 fileInput.addEventListener("change",e=>loadFile(e.target.files[0]));
-$("removeBtn").addEventListener("click",()=>{
-  video.pause();audio.pause();video.removeAttribute("src");audio.removeAttribute("src");
-  if(mediaUrl)URL.revokeObjectURL(mediaUrl);mediaUrl=null;selectedFile=null;mediaDuration=0;
-  editor.style.display="none";$("fileInfo").style.display="none";fileInput.value="";clearOutput();
-});
-["start","end"].forEach(k=>{
-  $(k+"Time").addEventListener("input",e=>{setTime(k,e.target.value);clearOutput()});
-  $(k+"Range").addEventListener("input",e=>{setTime(k,e.target.value);clearOutput()});
-});
-$("previewBtn").addEventListener("click",async()=>{
-  if(!selectedFile)return;
-  const el=currentMedia(),start=Number($("startTime").value),end=Number($("endTime").value);
-  if(!(end>start)){alert("O tempo final precisa ser maior que o inicial.");return}
-  el.currentTime=start;try{await el.play()}catch(e){setStatus("Não foi possível iniciar a reprodução neste navegador.");return}
-  const stop=()=>{if(el.currentTime>=end){el.pause();el.removeEventListener("timeupdate",stop)}};
-  el.addEventListener("timeupdate",stop);
-});
+$("removeBtn").addEventListener("click",()=>{video.pause();audio.pause();video.removeAttribute("src");audio.removeAttribute("src");if(mediaUrl)URL.revokeObjectURL(mediaUrl);mediaUrl=null;selectedFile=null;mediaDuration=0;editor.style.display="none";$("fileInfo").style.display="none";fileInput.value="";clearOutput()});
+["start","end"].forEach(k=>{$(k+"Time").addEventListener("input",e=>{setTime(k,e.target.value);clearOutput()});$(k+"Range").addEventListener("input",e=>{setTime(k,e.target.value);clearOutput()})});
+$("previewBtn").addEventListener("click",async()=>{if(!selectedFile)return;const el=currentMedia(),s=Number($("startTime").value),e=Number($("endTime").value);if(!(e>s)){alert("O tempo final precisa ser maior que o inicial.");return}el.currentTime=s;try{await el.play()}catch(err){setStatus("Não foi possível iniciar a reprodução.");return}const stop=()=>{if(el.currentTime>=e){el.pause();el.removeEventListener("timeupdate",stop)}};el.addEventListener("timeupdate",stop)});
 async function initFFmpeg(){
-  if(ffmpegReady)return;
-  if(!ffmpeg){
-    ffmpeg=new FFmpeg();
-    ffmpeg.on("progress",({progress})=>{
-      const p=Math.max(0,Math.min(100,Math.round((progress||0)*100)));
-      $("progressBar").style.width=p+"%";$("progressPercent").textContent=p+"%";
-    });
-    ffmpeg.on("log",({message})=>{if(message) setStatus(message.slice(-240))});
-  }
-  $("progressTitle").textContent="Carregando mecanismo de corte…";
-  setStatus("Na primeira utilização, o mecanismo de processamento será baixado. É necessária conexão com a internet.");
-  const base="https://unpkg.com/@ffmpeg/core@0.12.10/dist/umd";
-  const coreURL=await toBlobURL(base+"/ffmpeg-core.js","text/javascript");
-  const wasmURL=await toBlobURL(base+"/ffmpeg-core.wasm","application/wasm");
-  await ffmpeg.load({coreURL,wasmURL});
-  ffmpegReady=true;
+ if(ffmpegReady)return;
+ if(!window.FFmpeg||typeof window.FFmpeg.createFFmpeg!=="function")throw new Error("A biblioteca FFmpeg não carregou. Confira a internet e atualize a página.");
+ $("progressTitle").textContent="Carregando mecanismo de corte…";setStatus("Primeira utilização: baixando o processador FFmpeg. Aguarde.");
+ ffmpeg=window.FFmpeg.createFFmpeg({log:true,corePath:"https://unpkg.com/@ffmpeg/core-st@0.11.1/dist/ffmpeg-core.js",
+ logger:({message})=>{if(message)setStatus(message.slice(-240))},
+ progress:({ratio})=>{const p=Math.max(0,Math.min(100,Math.round((ratio||0)*100)));$("progressBar").style.width=p+"%";$("progressPercent").textContent=p+"%"}});
+ await ffmpeg.load();ffmpegReady=true;
 }
-function safeName(name){return name.replace(/[^\w.\-() ]+/g,"_").replace(/\s+/g,"_")}
+function safeName(v){return v.replace(/[^\w.\-() ]+/g,"_").replace(/\s+/g,"_")}
 $("cutBtn").addEventListener("click",async()=>{
-  if(!selectedFile)return;
-  const start=Number($("startTime").value),end=Number($("endTime").value);
-  if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end>mediaDuration+0.05||end<=start){
-    alert("Confira os tempos: o início deve ser menor que o fim e ambos precisam estar dentro da duração do arquivo.");return;
-  }
-  const ext=(selectedFile.name.match(/\.([^.]+)$/)||[])[1];
-  if(!ext){alert("Não foi possível identificar a extensão original do arquivo.");return}
-  const inputName="entrada."+ext.toLowerCase(),baseName=selectedFile.name.replace(/\.[^.]+$/,"");
-  outputName="corte_"+safeName(baseName)+"."+ext.toLowerCase();
-  const outputPath="resultado."+ext.toLowerCase();
-  $("cutBtn").disabled=true;$("previewBtn").disabled=true;$("progressArea").style.display="block";
-  $("progressBar").style.width="0%";$("progressPercent").textContent="0%";$("progressTitle").textContent="Processando arquivo…";
-  clearOutput();
-  try{
-    await initFFmpeg();
-    setStatus("Preparando arquivo para o corte…");
-    await ffmpeg.writeFile(inputName,new Uint8Array(await selectedFile.arrayBuffer()));
-    const duration=(end-start).toFixed(3);
-    // Stream copy preserves the original codecs and container extension.
-    const code=await ffmpeg.exec(["-ss",start.toFixed(3),"-i",inputName,"-t",duration,"-map","0","-c","copy","-avoid_negative_ts","make_zero",outputPath]);
-    if(code!==0)throw new Error("O FFmpeg não conseguiu concluir o corte. O formato ou os fluxos do arquivo podem não ser compatíveis com cópia direta.");
-    const data=await ffmpeg.readFile(outputPath);
-    if(!data||!data.length)throw new Error("O arquivo de saída ficou vazio.");
-    const mime=selectedFile.type||"application/octet-stream";
-    outputUrl=URL.createObjectURL(new Blob([data],{type:mime}));
-    $("resultName").textContent=`${outputName} · ${(data.length/1024/1024).toFixed(2)} MB`;
-    $("resultBox").style.display="block";$("progressBar").style.width="100%";$("progressPercent").textContent="100%";
-    $("progressTitle").textContent="Corte concluído";setStatus("Seu arquivo está pronto para baixar.");
-    try{await ffmpeg.deleteFile(inputName);await ffmpeg.deleteFile(outputPath)}catch(e){}
-  }catch(err){
-    console.error(err);$("progressTitle").textContent="Não foi possível concluir";
-    setStatus(err.message||"Ocorreu um erro durante o processamento.");
-    alert("Falha ao cortar o arquivo.\n\n"+(err.message||"Verifique o formato e tente novamente."));
-  }finally{
-    $("cutBtn").disabled=false;$("previewBtn").disabled=false;
-  }
+ if(!selectedFile)return;const s=Number($("startTime").value),e=Number($("endTime").value);
+ if(!Number.isFinite(s)||!Number.isFinite(e)||s<0||e>mediaDuration+.05||e<=s){alert("Confira os tempos: o início deve ser menor que o fim e ambos devem estar dentro da duração.");return}
+ const ext=(selectedFile.name.match(/\.([^.]+)$/)||[])[1];if(!ext){alert("Não foi possível identificar a extensão do arquivo.");return}
+ const input="entrada."+ext.toLowerCase(),output="resultado."+ext.toLowerCase();outputName="corte_"+safeName(selectedFile.name.replace(/\.[^.]+$/,""))+"."+ext.toLowerCase();
+ $("cutBtn").disabled=true;$("previewBtn").disabled=true;$("progressArea").style.display="block";$("progressBar").style.width="0%";$("progressPercent").textContent="0%";$("progressTitle").textContent="Processando arquivo…";clearOutput();
+ try{
+  await initFFmpeg();setStatus("Copiando arquivo para o processador…");ffmpeg.FS("writeFile",input,new Uint8Array(await selectedFile.arrayBuffer()));
+  await ffmpeg.run("-ss",s.toFixed(3),"-i",input,"-t",(e-s).toFixed(3),"-map","0","-c","copy","-avoid_negative_ts","make_zero",output);
+  const data=ffmpeg.FS("readFile",output);if(!data||!data.length)throw new Error("O arquivo de saída ficou vazio. Verifique a compatibilidade do formato.");
+  const bytes=data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength);outputUrl=URL.createObjectURL(new Blob([bytes],{type:selectedFile.type||"application/octet-stream"}));
+  $("resultName").textContent=`${outputName} · ${(data.length/1048576).toFixed(2)} MB`;$("resultBox").style.display="block";$("progressBar").style.width="100%";$("progressPercent").textContent="100%";$("progressTitle").textContent="Corte concluído";setStatus("Seu arquivo está pronto para baixar.");
+  try{ffmpeg.FS("unlink",input);ffmpeg.FS("unlink",output)}catch(err){}
+ }catch(err){console.error(err);$("progressTitle").textContent="Não foi possível concluir";setStatus(err.message||"Erro durante o processamento.");alert("Falha ao cortar o arquivo.\n\n"+(err.message||"Verifique o formato e tente novamente."))}
+ finally{$("cutBtn").disabled=false;$("previewBtn").disabled=false}
 });
-$("downloadBtn").addEventListener("click",()=>{
-  if(!outputUrl)return;
-  const a=document.createElement("a");a.href=outputUrl;a.download=outputName;
-  document.body.appendChild(a);a.click();a.remove();
-});
-["dragenter","dragover"].forEach(evt=>dropZone.addEventListener(evt,e=>{e.preventDefault();dropZone.style.borderColor="#36a3ff"}));
-["dragleave","drop"].forEach(evt=>dropZone.addEventListener(evt,e=>{e.preventDefault();dropZone.style.borderColor="#3b5877"}));
+$("downloadBtn").addEventListener("click",()=>{if(!outputUrl)return;const a=document.createElement("a");a.href=outputUrl;a.download=outputName;document.body.appendChild(a);a.click();a.remove()});
+["dragenter","dragover"].forEach(ev=>dropZone.addEventListener(ev,e=>{e.preventDefault();dropZone.style.borderColor="#36a3ff"}));
+["dragleave","drop"].forEach(ev=>dropZone.addEventListener(ev,e=>{e.preventDefault();dropZone.style.borderColor="#3b5877"}));
 dropZone.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)loadFile(f)});
 window.addEventListener("beforeunload",()=>{if(mediaUrl)URL.revokeObjectURL(mediaUrl);if(outputUrl)URL.revokeObjectURL(outputUrl)});
 </script>
